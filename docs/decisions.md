@@ -1,0 +1,41 @@
+# Technical Decisions Log
+
+All architecture and technology decisions for the ArXiv Knowledge Assistant.
+
+## Decisions
+
+| # | Area | Decision | Choice | Alternatives Considered | Reason |
+|---|------|----------|--------|------------------------|--------|
+| 1 | API | Framework | FastAPI | Flask, Django | Async native, auto OpenAPI docs, Pydantic integration |
+| 2 | DB | Metadata Store | PostgreSQL 16 | SQLite, MySQL | Reliable, JSONB support, shared with LangFuse/Airflow |
+| 3 | Search | Search Engine | OpenSearch 2.18 | Elasticsearch, Pinecone, Weaviate | BM25 + kNN hybrid, open-source, self-hosted, no cost |
+| 4 | Pipeline | Orchestration | Apache Airflow 2.10 | Celery, Prefect, custom | DAG-based, retry/backfill, monitoring UI, industry standard |
+| 5 | Agent | Pattern | DeepAgent (Plan/Execute/Verify) | ReAct, simple chain | Structured reasoning, tool orchestration, verification step |
+| 6 | Agent | Framework | LangChain | LlamaIndex, custom | Rich tool ecosystem, memory abstractions, LangFuse callbacks |
+| 7 | LLM | Provider Strategy | Multi-vendor gateway | Single vendor | Fallback chain, cost optimization, no vendor lock-in |
+| 8 | LLM | Per-Task Models | Separate config per task | One model for all | Different cost/quality tradeoffs: vision needs GPT-4o, QA can use mini |
+| 9 | Embedding | Primary Model | text-embedding-3-small (1536d) | ada-002, BGE-large | Good quality, cheap ($0.02/1M tokens), widely used |
+| 10 | Embedding | Fallback Model | BGE-base-en-v1.5 (768d) | None | Free, self-hosted via Ollama, no API dependency |
+| 11 | Retrieval | Re-ranker | BGE-reranker-v2-m3 | Cohere Rerank, no reranker | Free, multilingual, cross-encoder quality boost |
+| 12 | Retrieval | Fusion | RRF (BM25=0.4, Vector=0.6) | Linear combination | Robust, parameter-free ranking, well-studied |
+| 13 | PDF | Text Extraction | PyMuPDF4LLM | Firecrawl, Docling, pdfplumber | Best Markdown output, preserves structure, free, local |
+| 14 | PDF | Figure Extraction | PyMuPDF | pdf2image, custom OCR | Native image extraction, fast, no dependencies |
+| 15 | PDF | Figure Analysis | Vision LLM (per-figure) | OCR, full-page screenshot | Cost-effective (only figures, not full pages), better quality |
+| 16 | PDF | Equation Handling | Keep LaTeX + add text description | Strip LaTeX, only text | Best for both search (text) and LLM reasoning (LaTeX) |
+| 17 | PDF | Table Handling | Markdown format | HTML, CSV, custom parser | LLMs understand Markdown tables, preserves in-context |
+| 18 | PDF | Reference Sections | Skip (don't chunk) | Parse as structured data | Avoids search noise, can add as feature later |
+| 19 | Chunking | Abstract | Separate chunk (type=abstract) | Include in body text | Self-contained, different search intent |
+| 20 | Chunking | Figures | Inline with surrounding text | Separate figure chunks | Preserves context for retrieval |
+| 21 | Chunking | Strategy | Section-aware, 500-1000 tokens | Fixed-size, semantic | Respects document structure, configurable |
+| 22 | Observability | Platform | LangFuse (self-hosted) | LangSmith, custom | Open-source, framework-agnostic, prompt management, self-hosted |
+| 23 | Evaluation | Framework | RAGAS via LangFuse | TruLens, custom | Faithfulness + relevance + context precision, LangFuse integration |
+| 24 | Prompts | Management | LangFuse prompt versioning | Config files, code | Version control, A/B testing, no-deploy updates, UI editor |
+| 25 | Frontend | Framework | Streamlit | React, Gradio | Fast to build, Python-native, good for demos/internal tools |
+| 26 | Auth | Strategy | JWT + roles (admin/user) | OAuth, API keys only | Simple, stateless, standard, sufficient for this use case |
+| 27 | Infra | Deployment | Docker Compose | K8s, cloud-native | Local-first development, all-in-one, zero cloud cost |
+| 28 | Python | Package Manager | uv | pip, poetry, conda | Fast, modern, lockfile, compatible with pyproject.toml |
+| 29 | Scope | ArXiv Categories | All categories supported | Restrict to CS only | No technical blockers, configurable per-category auto-fetch |
+| 30 | Scheduling | Auto-Fetch | Daily, configurable categories | Manual only | Pre-process trending papers, builds knowledge base over time |
+| 31 | Cache | Strategy | PostgreSQL paper-level (arxiv_id) | Redis, file-based | ArXiv papers are immutable — no change detection needed, simple |
+| 32 | DB | Session Management | Lazy init via @lru_cache | Module-level, dependency injection | Avoids import-time .env loading issues, testable |
+| 33 | API | Versioning | /api/v1/ prefix | URL versioning, header | Clear, standard, allows future v2 without breaking clients |
