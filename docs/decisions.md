@@ -39,3 +39,6 @@ All architecture and technology decisions for the ArXiv Knowledge Assistant.
 | 31 | Cache | Strategy | PostgreSQL paper-level (arxiv_id) | Redis, file-based | ArXiv papers are immutable — no change detection needed, simple |
 | 32 | DB | Session Management | Lazy init via @lru_cache | Module-level, dependency injection | Avoids import-time .env loading issues, testable |
 | 33 | API | Versioning | /api/v1/ prefix | URL versioning, header | Clear, standard, allows future v2 without breaking clients |
+| 34 | Pipeline | Persistence Strategy | DB as truth + volume mount for files | Redis cache, file-only | ArXiv papers immutable; PostgreSQL tracks state, Docker volume holds PDFs/images; idempotent tasks check DB before re-processing |
+| 35 | Pipeline | Figure Merging | Inline replacement at exact position | Append at end, separate chunks | Preserves reading context for chunking; regex replaces `![](img)` placeholders with blockquote descriptions |
+| 36 | Pipeline | Task Idempotency | Checkpoint per task via DB state | No checkpoints, full re-run | Each Airflow task checks DB output before processing; safe on retry/restart; commit per figure for partial recovery |

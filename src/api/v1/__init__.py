@@ -4,16 +4,14 @@
 
 from fastapi import APIRouter
 
-from src.api.health import router as health_router
+from src.api.v1.pipeline import router as pipeline_router
+from src.api.v1.papers import router as papers_router
 
 api_v1_router = APIRouter(prefix="/api/v1")
 
-# Health checks (also available without version prefix)
-api_v1_router.include_router(health_router, tags=["Health"])
-
-# Future Phase 1 routes:
-# api_v1_router.include_router(papers_router, prefix="/papers", tags=["Papers"])
-# api_v1_router.include_router(pipeline_router, prefix="/pipeline", tags=["Pipeline"])
+# Phase 1 routes
+api_v1_router.include_router(pipeline_router, prefix="/pipeline", tags=["Pipeline"])
+api_v1_router.include_router(papers_router, prefix="/papers", tags=["Papers"])
 
 # Future Phase 2 routes:
 # api_v1_router.include_router(search_router, prefix="/search", tags=["Search"])

@@ -3,7 +3,7 @@
 # ============================================
 
 .PHONY: help infra-up infra-down infra-status infra-verify infra-logs \
-        api-dev install test clean
+        infra-build api-dev install test clean
 
 # Default target
 help: ## Show this help
@@ -18,14 +18,17 @@ help: ## Show this help
 # --- Infrastructure ---
 
 infra-up: ## Start all infrastructure services
-	docker compose up -d
+	docker compose up -d --build
 	@echo ""
 	@echo "⏳ Waiting for services to be healthy..."
-	@sleep 15
+	@sleep 45
 	@bash scripts/verify_infra.sh
 
 infra-down: ## Stop all infrastructure services
 	docker compose down
+
+infra-build: ## Rebuild custom Docker images (Airflow)
+	docker compose build --no-cache
 
 infra-destroy: ## Stop and remove all data (volumes)
 	docker compose down -v
@@ -78,8 +81,14 @@ db-init: ## Initialize database tables
 
 # --- Testing ---
 
-test: ## Run all tests
+test: ## Run unit tests only
 	uv run pytest tests/ -v
+
+test-integration: ## Run integration tests (requires running infra)
+	uv run pytest tests/integration/ -v -m integration
+
+test-all: ## Run all tests (unit + integration)
+	uv run pytest tests/ -v -m ""
 
 test-infra: ## Test infrastructure connectivity
 	@bash scripts/verify_infra.sh

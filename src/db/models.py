@@ -16,13 +16,10 @@ from sqlalchemy import (
     Text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import DeclarativeBase, relationship
+from sqlalchemy.orm import declarative_base, relationship
 
 
-class Base(DeclarativeBase):
-    """Base class for all models."""
-
-    pass
+Base = declarative_base()
 
 
 # ============================================

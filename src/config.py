@@ -175,6 +175,16 @@ class SchedulerSettings(BaseSettings):
     model_config = {"env_file": ".env", "env_prefix": "", "populate_by_name": True, "extra": "ignore"}
 
 
+class DataSettings(BaseSettings):
+    """Data directory settings for PDFs, figures, and other artifacts."""
+
+    base_dir: str = Field(default="data", alias="DATA_BASE_DIR")
+    pdfs_dir: str = Field(default="data/pdfs", alias="DATA_PDFS_DIR")
+    figures_dir: str = Field(default="data/figures", alias="DATA_FIGURES_DIR")
+
+    model_config = {"env_file": ".env", "env_prefix": "", "populate_by_name": True, "extra": "ignore"}
+
+
 class Settings(BaseSettings):
     """Root settings — aggregates all sub-settings."""
 
@@ -190,6 +200,7 @@ class Settings(BaseSettings):
     auth: AuthSettings = AuthSettings()
     retrieval: RetrievalSettings = RetrievalSettings()
     scheduler: SchedulerSettings = SchedulerSettings()
+    data: DataSettings = DataSettings()
 
     model_config = {"env_file": ".env", "env_prefix": "", "populate_by_name": True, "extra": "ignore"}
 

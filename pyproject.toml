@@ -37,7 +37,16 @@ dependencies = [
     "python-multipart>=0.0.12",
     # --- Utils ---
     "python-dotenv>=1.0.1",
+    "tiktoken>=0.8.0",
 ]
+
+[tool.pytest.ini_options]
+asyncio_mode = "strict"
+markers = [
+    "integration: Integration tests requiring running infrastructure (Postgres, etc.)",
+]
+# Default: only run unit tests. Use -m integration for integration tests.
+addopts = "-m 'not integration'"
 
 [project.optional-dependencies]
 dev = [

@@ -1,9 +1,15 @@
 # Phase 1: Document Ingestion Pipeline
 
-## Status: NOT STARTED
+## Status: IN PROGRESS
 
 ## Goal
 Given an arxiv_id, fully process the paper: download → extract text → extract/analyze figures → convert equations → chunk → embed → index in OpenSearch + store in PostgreSQL.
+
+## Design References
+- **API Flows & Sequence Diagrams**: [`docs/design/phase1-api-flows.md`](../design/phase1-api-flows.md)
+- **API Design (schemas)**: [`docs/design/api-design.md`](../design/api-design.md)
+- **Pipeline Design**: [`docs/design/pipeline-design.md`](../design/pipeline-design.md)
+- **Database Schema**: [`docs/design/database-schema.md`](../design/database-schema.md)
 
 ## Prerequisites
 - Phase 0 complete ✅

@@ -2,21 +2,31 @@
 # Database Session Management
 # Lazy initialization — engines created on first use
 # ============================================
+# NOTE: Async imports are deferred to avoid ImportError in Airflow,
+# which pins SQLAlchemy 1.4 (no async_sessionmaker).
+# ============================================
+
+from __future__ import annotations
 
 from collections.abc import AsyncGenerator
 from functools import lru_cache
+from typing import TYPE_CHECKING
 
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from src.config import get_settings
 from src.db.models import Base
 
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
 
 @lru_cache
 def _get_async_engine():
     """Lazily create async engine on first use."""
+    from sqlalchemy.ext.asyncio import create_async_engine
+
     settings = get_settings()
     return create_async_engine(
         settings.postgres.database_url,
@@ -29,6 +39,8 @@ def _get_async_engine():
 @lru_cache
 def _get_async_session_factory():
     """Lazily create async session factory."""
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
     return async_sessionmaker(
         bind=_get_async_engine(),
         class_=AsyncSession,
@@ -56,6 +68,8 @@ def _get_sync_session_factory():
 
 async def get_async_session() -> AsyncGenerator[AsyncSession, None]:
     """FastAPI dependency — provides async DB session."""
+    from sqlalchemy.ext.asyncio import AsyncSession as _AsyncSession
+
     factory = _get_async_session_factory()
     async with factory() as session:
         try:
@@ -83,7 +97,7 @@ def get_sync_session():
 async def init_db() -> None:
     """Create all tables. Called on app startup."""
     engine = _get_async_engine()
-    async with engine.begin() as conn:
+    async with engine.begin() as conn:  # type: ignore[attr-defined]
         await conn.run_sync(Base.metadata.create_all)
 
 
