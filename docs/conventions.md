@@ -282,3 +282,65 @@ def test_client(app):
 - Commit messages: `feat(ingestion): add ArXiv PDF fetcher`
 - Prefixes: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`
 - PR per task or small group of related tasks
+
+## Observability (LangFuse v4)
+
+### Client Access — Always via Singleton
+```python
+# ✅ Good
+from src.observability.langfuse_client import get_langfuse_client
+client = get_langfuse_client()
+
+# ❌ Bad — direct instantiation
+from langfuse import Langfuse
+client = Langfuse(public_key=..., secret_key=...)
+```
+
+### Tracing — Context Manager (v4 OTel API)
+```python
+# ✅ Good — v4 context manager with auto-close
+with client.start_as_current_observation(
+    as_type="span", name="my-operation", input={...}
+) as span:
+    result = await do_work()
+    span.update(output=result)
+
+# ✅ Good — nested spans (auto-parented)
+with client.start_as_current_observation(as_type="span", name="parent") as parent:
+    with client.start_as_current_observation(as_type="span", name="child") as child:
+        child.update(output="done")
+
+# ❌ Bad — v2/v3 trace API (removed in v4)
+trace = client.trace(name="my-trace")  # AttributeError in v4
+trace.span(name="child")              # AttributeError in v4
+```
+
+### Scoring — v4 Methods
+```python
+# ✅ Good — score via span object
+root_span.score_trace(name="accuracy", value=0.9, data_type="NUMERIC")
+
+# ✅ Good — standalone score
+client.create_score(name="accuracy", value=0.9, trace_id="...")
+
+# ❌ Bad — v2/v3 score API (removed in v4)
+trace.score(name="accuracy", value=0.9)  # AttributeError
+```
+
+### Dataset API — v4 Compatibility
+```python
+# ✅ Good — v4 paginated list
+result = client.api.datasets.list(page=1, limit=50)
+datasets = result.data
+
+# ✅ Good — v4 get by name (for existence check)
+client.api.datasets.get(dataset_name="eval-1706.03762")
+
+# ✅ Good — delete via REST (no SDK method in v4)
+async with httpx.AsyncClient() as http_client:
+    await http_client.delete(f"{host}/api/public/datasets/{dataset_id}", ...)
+
+# ❌ Bad — v2/v3 methods (removed in v4)
+client.get_datasets()      # AttributeError
+client.delete_dataset(id)  # AttributeError
+```

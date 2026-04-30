@@ -126,6 +126,72 @@ class QAResponse(BaseModel):
 | DELETE | `/api/v1/sessions/{session_id}` | Delete session | user |
 | POST | `/api/v1/chat/{message_id}/feedback` | Submit 👍/👎 feedback | user |
 
+## Evaluation Endpoints (Phase 4) ✅
+| Method | Path | Description | Auth |
+|--------|------|-------------|------|
+| POST | `/api/v1/eval/datasets` | Create eval dataset for a paper | user |
+| POST | `/api/v1/eval/datasets/{arxiv_id}/items` | Add Q&A items to dataset | user |
+| GET | `/api/v1/eval/datasets/{arxiv_id}` | Get dataset with items | user |
+| GET | `/api/v1/eval/datasets` | List all eval datasets | user |
+| DELETE | `/api/v1/eval/datasets/{arxiv_id}` | Delete eval dataset | admin |
+| POST | `/api/v1/eval/datasets/generate` | Trigger async Q&A generation via Airflow DAG | user |
+| GET | `/api/v1/eval/datasets/generate/{dag_run_id}/status` | Poll generation progress | user |
+| POST | `/api/v1/eval/run` | Trigger evaluation run with RAGAS metrics | user |
+
+### Eval Schemas
+```python
+# POST /api/v1/eval/datasets
+class DatasetCreateRequest(BaseModel):
+    arxiv_id: str = Field(..., description="ArXiv paper identifier")
+    description: str | None = None
+    items: list[DatasetItemInput] | None = None  # Optional initial items
+
+class DatasetItemInput(BaseModel):
+    question: str
+    expected_answer: str
+    metadata: dict | None = None
+
+# POST /api/v1/eval/datasets/generate
+class DatasetGenerateRequest(BaseModel):
+    arxiv_id: str
+    variant: str = "auto"                # auto | factual | adversarial
+    num_questions: int = Field(10, ge=1, le=50)
+    strategy: str = "mixed"              # factual | conceptual | comparative | adversarial | mixed
+
+class DatasetGenerateResponse(BaseModel):
+    dag_run_id: str
+    arxiv_id: str
+    strategy: str
+    variant: str
+    num_questions: int
+    status: str = "queued"               # Always "queued" on 202
+    message: str                         # Includes polling URL
+
+class DatasetGenerateStatusResponse(BaseModel):
+    dag_run_id: str
+    state: str                           # queued | running | success | failed
+    current_task: str | None = None      # Currently executing task
+    task_states: dict[str, str] = {}     # {task_id: state} for all 5 tasks
+    result: dict | None = None           # Final result (on success only)
+
+# POST /api/v1/eval/run
+class EvalTriggerRequest(BaseModel):
+    arxiv_id: str
+    run_name: str | None = None          # Auto-generated if omitted
+
+class EvalRunResponse(BaseModel):
+    run_name: str
+    arxiv_id: str
+    dataset_name: str
+    item_count: int
+    evaluated: int
+    scores: dict         # {answer_correctness, faithfulness, answer_relevancy, context_precision}
+    details: list[dict]  # Per-item scores
+    timestamp: str
+    thresholds: dict     # Quality thresholds
+    violations: list     # Below-threshold metrics
+```
+
 ### Schemas
 ```python
 # POST /api/v1/chat
@@ -194,4 +260,5 @@ api_v1_router.include_router(chat_router, prefix="/chat", tags=["Chat"])
 api_v1_router.include_router(sessions_router, prefix="/sessions", tags=["Sessions"])
 api_v1_router.include_router(auth_router, prefix="/auth", tags=["Auth"])
 api_v1_router.include_router(admin_router, prefix="/admin", tags=["Admin"])
+api_v1_router.include_router(eval_router, tags=["Evaluation"])  # prefix="/eval" on router
 ```

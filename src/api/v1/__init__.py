@@ -6,6 +6,9 @@ from fastapi import APIRouter
 
 from src.api.v1.pipeline import router as pipeline_router
 from src.api.v1.papers import router as papers_router
+from src.api.v1.search import router as search_router
+from src.api.v1.qa import router as qa_router
+from src.api.v1.eval import eval_router
 
 api_v1_router = APIRouter(prefix="/api/v1")
 
@@ -13,11 +16,12 @@ api_v1_router = APIRouter(prefix="/api/v1")
 api_v1_router.include_router(pipeline_router, prefix="/pipeline", tags=["Pipeline"])
 api_v1_router.include_router(papers_router, prefix="/papers", tags=["Papers"])
 
-# Future Phase 2 routes:
-# api_v1_router.include_router(search_router, prefix="/search", tags=["Search"])
-# api_v1_router.include_router(qa_router, prefix="/qa", tags=["QA"])
+# Phase 2 routes
+api_v1_router.include_router(search_router, prefix="/search", tags=["Search"])
+api_v1_router.include_router(qa_router, prefix="/qa", tags=["QA"])
 
-# Future Phase 3 routes:
+# Phase 4 routes
+api_v1_router.include_router(eval_router)
 # api_v1_router.include_router(chat_router, prefix="/chat", tags=["Chat"])
 # api_v1_router.include_router(sessions_router, prefix="/sessions", tags=["Sessions"])
 

@@ -2,6 +2,7 @@
 # Embedder — Generate Vector Embeddings for Chunks
 # ============================================
 
+import asyncio
 import logging
 
 from src.config import get_settings
@@ -13,6 +14,53 @@ logger = logging.getLogger(__name__)
 
 # Batch size for embedding API calls
 EMBEDDING_BATCH_SIZE = 100
+
+# Retry configuration for transient connection errors
+MAX_RETRIES = 3
+RETRY_BASE_DELAY = 5.0  # seconds
+
+
+async def _embed_with_retry(
+    embedding_model: object,
+    texts: list[str],
+    batch_num: int,
+) -> list[list[float]]:
+    """Call embedding API with exponential backoff retry on connection errors.
+
+    Args:
+        embedding_model: LangChain embedding model instance.
+        texts: List of texts to embed.
+        batch_num: Batch number for logging.
+
+    Returns:
+        List of embedding vectors.
+
+    Raises:
+        EmbeddingError: If all retries are exhausted.
+    """
+    for attempt in range(MAX_RETRIES):
+        try:
+            return await embedding_model.aembed_documents(texts)
+        except Exception as e:
+            error_str = str(e).lower()
+            is_transient = any(
+                keyword in error_str
+                for keyword in ["connection", "timeout", "connect", "retry"]
+            )
+            if is_transient and attempt < MAX_RETRIES - 1:
+                delay = RETRY_BASE_DELAY * (2 ** attempt)
+                logger.warning(
+                    f"Embedding batch {batch_num} attempt {attempt + 1}/{MAX_RETRIES} "
+                    f"failed with transient error: {e}. Retrying in {delay}s..."
+                )
+                await asyncio.sleep(delay)
+            else:
+                raise EmbeddingError(
+                    message=f"Failed to generate embeddings for batch {batch_num}",
+                    detail=str(e),
+                )
+    # Should not reach here, but satisfy type checker
+    raise EmbeddingError(message=f"Failed to generate embeddings for batch {batch_num}")
 
 
 async def embed_chunks(
@@ -54,12 +102,9 @@ async def embed_chunks(
         texts = [chunk.chunk_text for chunk in batch]
 
         try:
-            embeddings = await embedding_model.aembed_documents(texts)
-        except Exception as e:
-            raise EmbeddingError(
-                message=f"Failed to generate embeddings for batch {i // EMBEDDING_BATCH_SIZE}",
-                detail=str(e),
-            )
+            embeddings = await _embed_with_retry(embedding_model, texts, i // EMBEDDING_BATCH_SIZE)
+        except EmbeddingError:
+            raise
 
         for chunk, embedding in zip(batch, embeddings):
             # Validate embedding dimensions

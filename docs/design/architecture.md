@@ -68,6 +68,35 @@ User asks about unknown paper
   → Final grounded answer with citations
 ```
 
+### 5. Evaluation Flow (Phase 4 — LangFuse v4 OTel)
+```
+Dataset Generation:
+  POST /eval/datasets/generate
+    → Verify paper ingested (PostgreSQL)
+    → Retrieve paper metadata + chunks (PostgreSQL)
+    → LLM generates Q&A pairs (LLM Gateway)
+    → Store dataset + items (LangFuse API)
+
+Evaluation Run:
+  POST /eval/run
+    → Load dataset items (LangFuse API)
+    → For each question:
+        → start_as_current_observation("eval-qa")  [root trace]
+          → start_as_current_observation("retrieval")
+            → Hybrid Search (OpenSearch) + Rerank
+          → start_as_current_observation("rag-generation")
+            → RAG Generate Answer (LLM Gateway)
+          → start_as_current_observation("scoring")
+            → 4 RAGAS metrics via LLM-as-judge
+          → score_trace() × 4 metrics
+    → Aggregate scores + threshold check
+    → flush() to LangFuse
+
+Scheduled:
+  Airflow DAG (daily 02:00 UTC)
+    → Discover eval datasets → Evaluate all → Report
+```
+
 ## Service Ports
 | Service | Port | URL |
 |---------|------|-----|

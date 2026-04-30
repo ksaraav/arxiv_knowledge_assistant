@@ -11,3 +11,8 @@ COPY requirements-airflow.txt /tmp/requirements-airflow.txt
 RUN pip install --no-cache-dir \
     --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-2.10.5/constraints-3.12.txt" \
     -r /tmp/requirements-airflow.txt
+
+# Install langfuse separately — requires opentelemetry-api>=1.33.1
+# which conflicts with Airflow's conservative pin (1.27.0).
+# Airflow works fine with the newer OTel version.
+RUN pip install --no-cache-dir langfuse>=4.0.0

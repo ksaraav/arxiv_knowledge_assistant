@@ -3,7 +3,7 @@
 # ============================================
 
 .PHONY: help infra-up infra-down infra-status infra-verify infra-logs \
-        infra-build api-dev install test clean
+        infra-logs-tabs infra-build api-dev install test clean
 
 # Default target
 help: ## Show this help
@@ -55,18 +55,59 @@ infra-logs-airflow: ## Tail Airflow logs
 infra-logs-langfuse: ## Tail LangFuse logs
 	docker compose logs -f --tail=50 langfuse
 
+DOCKER_COMPOSE := docker compose
+SERVICES := postgres opensearch airflow-webserver airflow-scheduler langfuse ollama
+
+infra-logs-tabs: ## Open each container's logs in iTerm2 split panes (single tab)
+	@echo "📋 Opening logs in iTerm2 split panes..."
+	@osascript \
+		-e 'tell application "iTerm2"' \
+		-e '  tell current window' \
+		-e '    tell current session' \
+		-e '      write text "cd $(CURDIR) && $(DOCKER_COMPOSE) logs -f --tail=50 postgres"' \
+		-e '      set s2 to (split vertically with default profile)' \
+		-e '      tell s2' \
+		-e '        write text "cd $(CURDIR) && $(DOCKER_COMPOSE) logs -f --tail=50 opensearch"' \
+		-e '      end tell' \
+		-e '      set s3 to (split horizontally with default profile)' \
+		-e '      tell s3' \
+		-e '        write text "cd $(CURDIR) && $(DOCKER_COMPOSE) logs -f --tail=50 airflow-webserver"' \
+		-e '      end tell' \
+		-e '    end tell' \
+		-e '    tell s2' \
+		-e '      set s4 to (split horizontally with default profile)' \
+		-e '      tell s4' \
+		-e '        write text "cd $(CURDIR) && $(DOCKER_COMPOSE) logs -f --tail=50 airflow-scheduler"' \
+		-e '      end tell' \
+		-e '    end tell' \
+		-e '    tell s3' \
+		-e '      set s5 to (split vertically with default profile)' \
+		-e '      tell s5' \
+		-e '        write text "cd $(CURDIR) && $(DOCKER_COMPOSE) logs -f --tail=50 langfuse"' \
+		-e '      end tell' \
+		-e '    end tell' \
+		-e '    tell s4' \
+		-e '      set s6 to (split vertically with default profile)' \
+		-e '      tell s6' \
+		-e '        write text "cd $(CURDIR) && $(DOCKER_COMPOSE) logs -f --tail=50 ollama"' \
+		-e '      end tell' \
+		-e '    end tell' \
+		-e '  end tell' \
+		-e 'end tell'
+	@echo "✅ Opened 6 split panes in single iTerm2 tab"
+
 # --- Application ---
 
 install: ## Install Python dependencies
 	uv sync
 
-api-dev: ## Run FastAPI dev server
-	uv run uvicorn src.main:app --reload --host 0.0.0.0 --port 8000
+api-dev: ## Run FastAPI dev server (verbose request logging)
+	DEBUG=false uv run uvicorn src.main:app --reload --host 0.0.0.0 --port 8000 --log-level debug
 
 # --- Ollama Models ---
 
 ollama-pull: ## Pull default Ollama models
-	docker compose exec ollama ollama pull llama3.1:8b
+	docker compose exec ollama ollama pull gemma4:e4b
 	docker compose exec ollama ollama pull nomic-embed-text
 	@echo "✅ Models pulled"
 

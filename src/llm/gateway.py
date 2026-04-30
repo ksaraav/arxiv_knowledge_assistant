@@ -23,6 +23,7 @@ class LLMTask(str, Enum):
     VISION = "vision"
     PLANNING = "planning"
     EMBEDDING = "embedding"
+    EVALUATION = "evaluation"
 
 
 class LLMProvider(ABC):
@@ -177,6 +178,11 @@ class LLMGateway:
             LLMTask.EMBEDDING: (
                 self.settings.embedding_provider,
                 self.settings.embedding_model,
+            ),
+            # Evaluation reuses RAG_QA model for LLM-as-judge scoring
+            LLMTask.EVALUATION: (
+                self.settings.rag_qa_provider,
+                self.settings.rag_qa_model,
             ),
         }
         return task_map[task]

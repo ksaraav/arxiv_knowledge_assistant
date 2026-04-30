@@ -38,6 +38,7 @@ dependencies = [
     # --- Utils ---
     "python-dotenv>=1.0.1",
     "tiktoken>=0.8.0",
+    "sentence-transformers>=5.4.1",
 ]
 
 [tool.pytest.ini_options]

@@ -94,6 +94,16 @@ class SearchError(ArxivAssistantError):
     pass
 
 
+class RerankerError(ArxivAssistantError):
+    """Raised when re-ranking fails."""
+    pass
+
+
+class RAGError(ArxivAssistantError):
+    """Raised when RAG answer generation fails."""
+    pass
+
+
 class IndexError(ArxivAssistantError):
     """Raised when OpenSearch indexing fails."""
     pass
